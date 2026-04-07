@@ -32,7 +32,7 @@
       Type=simple
       User={{ special_ansible_user }}
       WorkingDirectory={{ dest_dir }}/microservice
-      ExecStart={{ dest_dir }}/microservice/venv/bin/python {{ dest_dir }}/microservice/main.py
+      ExecStart={{ dest_dir }}/microservice/venv/bin/python3 {{ dest_dir }}/microservice/main.py
       Restart=always
       RestartSec=5
 
@@ -43,24 +43,6 @@
 - name: Reload systemd
   systemd:
     daemon_reload: true
-
-- name: Setup SELinux
-  block:
-    - name: Allow network access
-      seboolean:
-        name: httpd_can_network_connect
-        state: true
-        persistent: true
-    
-    - name: Set SELinux context
-      sefcontext:
-        target: "{{ dest_dir }}/microservice(/.*)?"
-        setype: httpd_exec_t
-        state: present
-    
-    - name: Apply context
-      command: restorecon -Rv /home/{{ special_ansible_user }}/microservice/
-  when: ansible_selinux.status == "enabled"
 
 - name: Start microservice
   systemd:
