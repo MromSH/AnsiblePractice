@@ -1,0 +1,7 @@
+---
+# handlers file for setup_server
+- name: restart microservice
+  systemd:
+    name: microservice
+    state: started
+    daemon_reload: true

@@ -1,0 +1,287 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>📊 Prometheus Metrics Dashboard</title>
+    <style>
+        body {
+            font-family: 'Ubuntu Mono', 'Courier New', monospace;
+            margin: 0;
+            padding: 20px;
+            background: #0a0e27;
+            color: #e0e0e0;
+        }
+        
+        .container {
+            max-width: 1400px;
+            margin: 0 auto;
+            background: #0f1235;
+            border-radius: 12px;
+            border: 1px solid #2a2f5a;
+            overflow: hidden;
+        }
+        
+        .header {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            padding: 20px 30px;
+            border-bottom: 1px solid #2a2f5a;
+        }
+        
+        h1 {
+            margin: 0;
+            font-size: 1.8rem;
+            color: white;
+            text-shadow: 2px 2px 4px rgba(0,0,0,0.3);
+        }
+        
+        .subtitle {
+            margin: 5px 0 0 0;
+            font-size: 0.85rem;
+            opacity: 0.9;
+        }
+        
+        .stats-bar {
+            background: #1a1f4e;
+            padding: 12px 30px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            border-bottom: 1px solid #2a2f5a;
+            flex-wrap: wrap;
+            gap: 15px;
+        }
+        
+        .total-badge {
+            background: #667eea;
+            color: white;
+            padding: 5px 15px;
+            border-radius: 20px;
+            font-weight: bold;
+            font-size: 0.9rem;
+        }
+        
+        .filter-form {
+            flex: 1;
+            max-width: 400px;
+        }
+        
+        .filter-input {
+            width: 100%;
+            padding: 8px 15px;
+            background: #0f1235;
+            border: 1px solid #2a2f5a;
+            color: #e0e0e0;
+            border-radius: 6px;
+            font-family: monospace;
+            font-size: 0.9rem;
+        }
+        
+        .filter-input:focus {
+            outline: none;
+            border-color: #667eea;
+        }
+        
+        .filter-button {
+            margin-top: 8px;
+            background: #667eea;
+            color: white;
+            border: none;
+            padding: 6px 20px;
+            border-radius: 6px;
+            cursor: pointer;
+            font-family: monospace;
+            font-size: 0.9rem;
+        }
+        
+        .filter-button:hover {
+            background: #764ba2;
+        }
+        
+        .table-wrapper {
+            overflow-x: auto;
+            padding: 20px;
+        }
+        
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            font-size: 0.85rem;
+        }
+        
+        th {
+            background: #1a1f4e;
+            color: #a9b7ff;
+            padding: 12px 10px;
+            text-align: left;
+            font-weight: 600;
+            border-bottom: 2px solid #667eea;
+            position: sticky;
+            top: 0;
+        }
+        
+        td {
+            padding: 10px;
+            border-bottom: 1px solid #2a2f5a;
+            vertical-align: top;
+        }
+        
+        tr:hover {
+            background: #1a1f4e;
+        }
+        
+        .metric-name {
+            color: #ffd966;
+            font-weight: 600;
+            font-family: monospace;
+        }
+        
+        .metric-labels {
+            color: #7aa2f7;
+            font-size: 0.8rem;
+            font-family: monospace;
+        }
+        
+        .metric-value {
+            color: #9ece6a;
+            text-align: right;
+            font-weight: 600;
+            font-family: monospace;
+        }
+        
+        .empty-state {
+            text-align: center;
+            padding: 40px;
+            color: #888;
+        }
+        
+        .footer {
+            background: #1a1f4e;
+            padding: 12px;
+            text-align: center;
+            font-size: 0.75rem;
+            color: #888;
+            border-top: 1px solid #2a2f5a;
+        }
+
+        .ascii-divider {
+            color: #667eea;
+            text-align: center;
+            font-size: 0.7rem;
+            letter-spacing: 2px;
+        }
+        
+        @media terminal {
+            body { margin: 10px; }
+            .stats-bar { flex-direction: column; align-items: stretch; }
+            .filter-form { max-width: 100%; }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>Prometheus metrics</h1>
+        </div>
+        
+        <div class="stats-bar">
+            <div class="total-badge">
+                📈 Total Metrics: {{ total }}
+            </div>
+            
+            <form method="get" class="filter-form">
+                <input type="text" 
+                       name="search" 
+                       class="filter-input" 
+                       placeholder="🔍 Filter metrics by name..." 
+                       value="{{ request.args.get('search', '') }}">
+                <div style="text-align: right; margin-top: 5px;">
+                    <button type="submit" class="filter-button">🔎 Apply Filter</button>
+                    {% if request.args.get('search') %}
+                        <a href="/" style="color: #667eea; margin-left: 10px;">✖ Clear</a>
+                    {% endif %}
+                </div>
+            </form>
+        </div>
+        
+        <div class="table-wrapper">
+            <table>
+                <thead>
+                    <tr>
+                        <th style="width: 40%">📊 Metric Name</th>
+                        <th style="width: 35%">🏷️ Labels</th>
+                        <th style="width: 25%; text-align: right">💎 Value</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% set search = request.args.get('search', '').lower() %}
+                    {% set found = false %}
+                    
+                    {% for metric in metrics %}
+                        {% if not search or search in metric.name.lower() %}
+                            {% set found = true %}
+                            <tr>
+                                <td class="metric-name">
+                                    {% if 'error' in metric.name.lower() or 'fail' in metric.name.lower() %}
+                                        ⚠️ 
+                                    {% elif 'success' in metric.name.lower() or 'total' in metric.name.lower() %}
+                                        ✅ 
+                                    {% elif 'time' in metric.name.lower() or 'duration' in metric.name.lower() %}
+                                        ⏱️ 
+                                    {% elif 'count' in metric.name.lower() %}
+                                        🔢 
+                                    {% else %}
+                                        📌 
+                                    {% endif %}
+                                    {{ metric.name }}
+                                </td>
+                                <td class="metric-labels">
+                                    {% if metric.labels %}
+                                        <code>
+                                        {% for key, value in metric.labels.items() %}
+                                            <span style="color: #bb9af7;">{{ key }}</span>=<span style="color: #7dcfff;">{{ value }}</span>{% if not loop.last %}, {% endif %}
+                                        {% endfor %}
+                                        </code>
+                                    {% else %}
+                                        <span style="color: #565a7a;">— no labels —</span>
+                                    {% endif %}
+                                </td>
+                                <td class="metric-value">
+                                    {% set val = metric.value %}
+                                    {% if val >= 1000000 %}
+                                        {{ (val / 1000000)|round(2) }}M
+                                    {% elif val >= 1000 %}
+                                        {{ (val / 1000)|round(2) }}K
+                                    {% elif val is number and val % 1 != 0 %}
+                                        {{ "%.4f"|format(val) }}
+                                    {% else %}
+                                        {{ val }}
+                                    {% endif %}
+                                </td>
+                            </tr>
+                        {% endif %}
+                    {% endfor %}
+                    
+                    {% if not found %}
+                        <tr>
+                            <td colspan="3" class="empty-state">
+                                ┌─────────────────────────────────────────┐<br>
+                                │  🔍 No metrics found matching filter   │<br>
+                                │     Try a different search term        │<br>
+                                └─────────────────────────────────────────┘
+                            </td>
+                        </tr>
+                    {% endif %}
+                </tbody>
+            </table>
+        </div>
+        
+        <div class="ascii-divider">
+            ───────────────────────────────────────────────────────────────
+        </div>
+        
+        <div class="footer">
+            <span>🐍 Prometheus Client | 🔄 Auto-refresh: manual only | 📍 Host: {{ request.host }}</span><br>
+            <span style="font-size: 0.7rem;">💡 Tip: Use search to filter metrics | Example: 'http', 'python', 'request'</span>
+        </div>
+    </div>
+</body>
+</html>

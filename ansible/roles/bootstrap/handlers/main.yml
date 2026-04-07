@@ -1,0 +1,7 @@
+---
+# handlers file for basic_setup
+- name: restart sshd
+  systemd:
+    name: sshd
+    state: restarted 
+        

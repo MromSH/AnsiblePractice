@@ -1,0 +1,5 @@
+---
+# vars file for docker_setup
+app_path: ../../../microservice
+docker_source: ../../../docker/Dockerfile
+dest_dir: "/home/{{ special_ansible_user }}"

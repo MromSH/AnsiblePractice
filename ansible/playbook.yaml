@@ -1,0 +1,8 @@
+---
+- name: main playbook
+  hosts: all
+  remote_user: "{{ special_ansible_user }}"
+  become: true
+  roles:
+    - run_microservice
+  

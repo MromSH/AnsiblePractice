@@ -1,0 +1,8 @@
+---
+# vars file for setup_server
+source_dir: ../../../microservice
+dest_dir: "/home/{{ special_ansible_user }}"
+packages:
+  - python3
+  - python3-pip
+requirements: "/home/{{ special_ansible_user }}/microservice/requirements.txt"

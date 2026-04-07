@@ -1,0 +1,6 @@
+---
+vm_memory: 2048
+vm_cpus: 1
+vm_name: "test-vm"
+root_password: "12345"
+ssh_key_path: "~/.ssh/id_rsa.pub"

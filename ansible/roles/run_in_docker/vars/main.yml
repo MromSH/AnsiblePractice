@@ -1,0 +1,3 @@
+---
+# vars file for run_in_docker
+image_path: "/home/{{ special_ansible_user }}/microservice"

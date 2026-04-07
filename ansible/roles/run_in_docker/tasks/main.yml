@@ -1,0 +1,21 @@
+---
+# tasks file for run_in_docker
+- name: Build docker image
+  community.docker.docker_image:
+    name: microservice_image:latest
+    build:
+      path: "{{ image_path }}"
+      dockerfile: Dockerfile
+    source: build
+    state: present
+
+- name: Run docker-container
+  community.docker.docker_container:
+    name: microservice_container
+    image: microservice_image
+    state: started
+    detach: true
+    ports:
+      - "8080:8080"
+    restart_policy: always
+    recreate: true

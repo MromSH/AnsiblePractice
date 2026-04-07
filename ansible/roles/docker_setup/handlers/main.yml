@@ -1,0 +1,6 @@
+---
+# handlers file for docker_setup
+- name: restart docker
+  systemd:
+    name: docker
+    state: restarted

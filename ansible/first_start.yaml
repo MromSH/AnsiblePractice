@@ -1,0 +1,8 @@
+---
+- name: First connection to server
+  remote_user: "{{ initial_connection_user }}"
+  hosts: all
+  roles:
+    - create_user
+    - bootstrap
+  

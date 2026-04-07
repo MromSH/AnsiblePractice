@@ -1,0 +1,69 @@
+---
+# tasks file for setup_server
+- name: Install required dependencies
+  dnf:
+    name: "{{ packages }}"
+    state: present
+
+- name: Move microservice
+  copy:
+    src: "{{ source_dir }}"
+    dest: "{{ dest_dir }}"
+    mode: 0555
+    owner: "{{ special_ansible_user }}"
+
+- name: Install python dependencies
+  pip:
+    requirements: "{{ requirements }}"
+    virtualenv: "{{ dest_dir }}/microservice/venv"
+    virtualenv_command: python3 -m venv
+  become: true
+  become_user: "{{ special_ansible_user }}"
+
+- name: Create systemd service description
+  copy:
+    dest: "/etc/systemd/system/microservice.service"
+    content: |
+      [Unit]
+      Description=microservice
+      After=network.target
+
+      [Service]
+      Type=simple
+      User={{ special_ansible_user }}
+      WorkingDirectory={{ dest_dir }}/microservice
+      ExecStart={{ dest_dir }}/microservice/venv/bin/python {{ dest_dir }}/microservice/main.py
+      Restart=always
+      RestartSec=5
+
+      [Install]
+      WantedBy=multi-user.target
+  notify: restart microservice
+  
+- name: Reload systemd
+  systemd:
+    daemon_reload: true
+
+- name: Setup SELinux
+  block:
+    - name: Allow network access
+      seboolean:
+        name: httpd_can_network_connect
+        state: true
+        persistent: true
+    
+    - name: Set SELinux context
+      sefcontext:
+        target: "{{ dest_dir }}/microservice(/.*)?"
+        setype: httpd_exec_t
+        state: present
+    
+    - name: Apply context
+      command: restorecon -Rv /home/{{ special_ansible_user }}/microservice/
+  when: ansible_selinux.status == "enabled"
+
+- name: Start microservice
+  systemd:
+    name: microservice
+    state: started
+    enabled: true

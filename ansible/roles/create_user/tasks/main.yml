@@ -1,0 +1,15 @@
+---
+# tasks file for create_user
+- name: Create ansible user
+  user:
+    name: "{{ special_ansible_user }}"
+    state: present
+    create_home: true
+    shell: /bin/bash
+
+- name: Check home directory
+  file:
+    path: "/home/{{ special_ansible_user }}"
+    owner: "{{ special_ansible_user }}"
+    state: directory
+    

@@ -1,0 +1,21 @@
+---
+# tasks file for basic_setup
+
+- name: Add SSH key for special user
+  authorized_key:
+    user: "{{ special_ansible_user }}"
+    key: "{{ lookup('file', ssh_public_key_path) }}"
+
+- name: Setup sudo without password
+  copy:
+    content: "{{ special_ansible_user }} ALL=(ALL) NOPASSWD: ALL \n"
+    dest: "/etc/sudoers.d/{{ special_ansible_user }}"
+    mode: 0440
+    validate: /usr/sbin/visudo -cf %s
+
+- name: Disable connection to root
+  replace:
+    path: /etc/ssh/sshd_config
+    regexp: '^(#?\s*PermitRootLogin\s+).*$'
+    replace: 'PermitRootLogin prohibit-password'
+  notify: restart sshd

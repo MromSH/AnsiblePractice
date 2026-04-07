@@ -1,0 +1,50 @@
+---
+# tasks file for docker_setup
+- name: Install dependencies
+  dnf:
+    name:
+      - python3
+      - python3-pip
+    state: present
+
+- name: Add Docker repo
+  get_url:
+    url: https://download.docker.com/linux/centos/docker-ce.repo
+    dest: /etc/yum.repos.d/docker-ce.repo
+
+- name: install Docker CE
+  dnf:
+    name:
+      - docker-ce
+      - docker-ce-cli
+      - containerd.io
+    state: present
+
+- name: Start docker service
+  systemd:
+    name: docker
+    state: started
+    enabled: true
+
+- name: Add user to docker group
+  user:
+    name: "{{ special_ansible_user }}"
+    groups: docker
+    append: true
+  notify: restart docker
+
+- name: Install pyhton dependencies
+  pip:
+    name: docker
+    state: present
+    executable: pip3
+
+- name: Move microservice
+  copy:
+    src: "{{ item.src }}"
+    dest: "{{ item.dest }}"
+    mode: 0555
+    owner: "{{ special_ansible_user }}"
+  loop:
+    - { src: "{{ app_path }}", dest: "{{ dest_dir }}" }
+    - { src: "{{ docker_source }}", dest: "{{ dest_dir }}/microservice"}
